@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Menu Extractor | Restolabs</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <header>
+        <h1>AI Menu Extractor</h1>
+        <div class="subtitle">Convert any restaurant menu to Restolabs CSV/Excel format</div>
+    </header>
+    
+    <div class="card">
+        <form id="menuForm">
+            <div class="input-group">
+                <svg class="input-icon" width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg>
+                <input type="url" id="urlInput" placeholder="https://example.com/menu" required>
+            </div>
+            <button type="submit" id="submitBtn">
+                <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                Extract Menu
+            </button>
+        </form>
+        
+        <div id="loading">
+            <div class="spinner"></div>
+            <p style="color: var(--text-secondary);">Processing... Fetching content and running Gemini extraction. This may take up to a minute.</p>
+        </div>
+        
+        <div id="results">
+            <div class="success-header">
+                <svg width="28" height="28" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                <h3 style="margin: 0; font-size: 1.4rem;">Extraction Successful</h3>
+            </div>
+            
+            <div class="result-item">
+                <div id="stats" class="stats-grid"></div>
+            </div>
+            
+            <h4 style="margin-bottom: 1rem; color: var(--text-secondary);">Download Export Files</h4>
+            <div id="downloads" class="download-grid"></div>
+        </div>
+        
+        <div id="error" class="error-message"></div>
+    </div>
+
+    <script>
+        document.getElementById('menuForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const url = document.getElementById('urlInput').value;
+            const btn = document.getElementById('submitBtn');
+            const loading = document.getElementById('loading');
+            const results = document.getElementById('results');
+            const error = document.getElementById('error');
+            
+            btn.disabled = true;
+            loading.style.display = 'block';
+            results.style.display = 'none';
+            error.style.display = 'none';
+            
+            try {
+                const response = await fetch('/api/process-menu', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url })
+                });
+                
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.detail || 'Extraction failed');
+                
+                document.getElementById('stats').innerHTML = `
+                    <div class="stat-box">
+                        <div class="stat-label">Job ID</div>
+                        <div class="stat-value">${data.job_id}</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">Extraction Method</div>
+                        <div class="stat-value" style="text-transform: capitalize;">${data.extraction_method}</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">Tokens Used</div>
+                        <div class="stat-value">${data.token_usage.total_tokens.toLocaleString()}</div>
+                    </div>
+                `;
+                
+                const dlHtml = data.files.map(f => {
+                    const fname = f.split('/').pop().split('\\').pop();
+                    const icon = fname.endsWith('.xlsx') 
+                        ? `<svg width="20" height="20" fill="none" stroke="#10b981" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>`
+                        : `<svg width="20" height="20" fill="none" stroke="#3b82f6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>`;
+                        
+                    return `<a href="/${f.replace('\\', '/')}" class="download-btn" target="_blank">${icon} ${fname}</a>`;
+                }).join('');
+                
+                document.getElementById('downloads').innerHTML = dlHtml;
+                results.style.display = 'block';
+                
+            } catch (err) {
+                error.textContent = 'Error: ' + err.message;
+                error.style.display = 'block';
+            } finally {
+                btn.disabled = false;
+                loading.style.display = 'none';
+            }
+        });
+    </script>
+</body>
+</html>
