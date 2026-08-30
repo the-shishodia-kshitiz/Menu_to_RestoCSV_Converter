@@ -1,0 +1,35 @@
+How to Set Up the Menu to RestoCSV Converter on a New Device
+
+1. Clone the Repository
+Open a terminal (e.g. PowerShell or Command Prompt) and run:
+git clone https://github.com/the-shishodia-kshitiz/Menu_to_RestoCSV_Converter.git
+cd Menu_to_RestoCSV_Converter
+
+2. Install Python
+Ensure you have Python 3.12 or newer installed on the device.
+
+3. Create and Activate a Virtual Environment
+Windows (PowerShell):
+python -m venv venv
+.\venv\Scripts\Activate.ps1
+
+Mac/Linux:
+python3 -m venv venv
+source venv/bin/activate
+
+4. Install Required Dependencies
+pip install -r requirements.txt
+
+5. Install Playwright Browsers (Required for dynamic scraping)
+playwright install
+
+6. Configure Environment Variables
+Rename the `.env.example` file to `.env`
+Open the `.env` file in a text editor and paste your actual Google Gemini API key:
+GEMINI_API_KEY=your_actual_key_here
+
+7. Start the Server
+uvicorn app.main:app --reload
+
+8. Access the Application
+Open your web browser and go to: http://localhost:8000/
